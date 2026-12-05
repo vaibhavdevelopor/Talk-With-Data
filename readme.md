@@ -41,7 +41,7 @@ ________________________________________________________________________________
 - A Groq API key — get one free at [console.groq.com](https://console.groq.com/)
 
 ### public repo
-https://github.com/deepeshagarwal150106/askData
+https://github.com/vaibhavdevelopor/Talk-With-Data
 
 
 ### public url
@@ -50,8 +50,8 @@ https://askdata-6flrrbbzjcvrv3glr3lt3q.streamlit.app/
 ### Step 1 — Clone the repository
 
 ```bash
-git clone https://github.com/deepeshagarwal150106/askData
-cd askData
+git clone https://github.com/vaibhavdevelopor/Talk-With-Data
+cd Talk-With-Data
 ```
 
 ### Step 2 — Create a virtual environment
@@ -272,7 +272,7 @@ ________________________________________________________________________________
 ## Project Structure
 
 ```
-Ask With Data-ai/
+Talk-With-Data/
 ├── app.py              # Application entrypoint
 ├── components/         # Reusable UI elements (sidebar, navigation)
 ├── config/             # App settings & LLM configuration
@@ -284,7 +284,7 @@ Ask With Data-ai/
 ├── requirements.txt    # Python dependencies
 ├── .env.example        # Environment variable template
 ├── LICENSE             # Apache 2.0
-└── README.md           # This file
+└── readme.md           # This file
 ```
 
 
