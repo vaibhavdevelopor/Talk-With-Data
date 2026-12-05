@@ -2,7 +2,8 @@
 
 Handles the full conversational query flow:
   - Renders chat history with SQL details, data frames, and charts
-  - Accepts voice input (speech-to-text) and text input
+  - Accepts typed questions, or spoken ones via the mic inside the chat box
+    (transcribed with Groq Whisper)
   - Supports trigger_prompt from the Insights page
   - Runs SQL with up to 3 retry attempts
   - Generates a natural language summary and optional chart for each result
@@ -10,9 +11,8 @@ Handles the full conversational query flow:
 
 import re
 import streamlit as st
-from streamlit_mic_recorder import speech_to_text
 
-from services.llm import generate_sql, generate_summary
+from services.llm import generate_sql, generate_summary, transcribe_audio
 from utils.charts import render_chart
 
 
@@ -68,28 +68,29 @@ def render_chat_page(client, model_name: str) -> None:
                 except Exception:
                     pass  # Silently skip broken chart replays
 
-    # ── Voice input ───────────────────────────────────────────────────────────
-    stt_text = speech_to_text(
-        language="en",
-        start_prompt="Click to Speak",
-        stop_prompt="Click to Stop",
-        just_once=True,
-        key="STT",
+    # ── Text + voice input (mic button sits inside the chat box) ─────────────
+    submission = st.chat_input(
+        "Ask a question about your data… or tap the mic to speak",
+        accept_audio=True,
     )
 
-    st.markdown("""
-        <script>
-        setTimeout(() => {
-            window.dispatchEvent(new Event('resize'));
-        }, 50);
-        </script>
-        """, unsafe_allow_html=True)
+    prompt = None
+    if submission:
+        typed = (submission.text or "").strip()
+        audio = getattr(submission, "audio", None)
+        if typed:
+            prompt = typed
+        elif audio is not None:
+            with st.spinner("🎙️ Transcribing your question…"):
+                try:
+                    prompt = transcribe_audio(client, audio)
+                except Exception as e:
+                    st.warning(f"Couldn't transcribe the recording ({e}). Please try again or type your question.")
+                    return
+            if not prompt:
+                st.info("I didn't catch that. Please try recording again, a little closer to the mic.")
+                return
 
-    # ── Text input ────────────────────────────────────────────────────────────
-    prompt = st.chat_input("Ask a question about your data…")
-
-    if stt_text:
-        prompt = stt_text
     if st.session_state.trigger_prompt:
         prompt = st.session_state.trigger_prompt
         st.session_state.trigger_prompt = None

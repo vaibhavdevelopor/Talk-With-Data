@@ -8,12 +8,41 @@ Handles the LLM-driven data cleaning workflow:
   5. Apply cleaning + load into DuckDB
 """
 
+import html
 import re
 import pandas as pd
 import streamlit as st
 from cleaner import clean_dataframe
 from services.database import get_schema
-from services.llm import generate_sql  # noqa: not used here, kept for parity
+from services.llm import transcribe_audio
+
+
+def _add_spoken_instructions(client, filename: str) -> None:
+    """Callback for the cleaning-page mic: transcribe and append to the text box.
+
+    Runs as a widget callback (before the page re-renders), which is the only
+    point where Streamlit allows changing the text area's value.
+    """
+    audio = st.session_state.get(f"clean_audio_{filename}")
+    if audio is None:  # recording was cleared
+        return
+    msg_key = f"clean_voice_msg_{filename}"
+    try:
+        text = transcribe_audio(client, audio)
+    except Exception as e:
+        st.session_state[msg_key] = (
+            "warning", f"Couldn't transcribe the recording ({e}). Please try again or type instead."
+        )
+        return
+    if not text:
+        st.session_state[msg_key] = ("info", "I didn't catch that. Please try recording again.")
+        return
+    box_key = f"clean_input_{filename}"
+    existing = (st.session_state.get(box_key) or "").strip()
+    st.session_state[box_key] = f"{existing} {text}".strip()
+    st.session_state[msg_key] = (
+        "success", "Added your spoken instructions to the box. Check them, then click Apply & Load Table."
+    )
 
 
 def _describe_column_types(df) -> str:
@@ -93,17 +122,34 @@ def render_clean_page(client, model_name: str) -> None:
             # AI cleaning analysis
             if filename not in st.session_state.cleaning_questions:
                 with st.spinner(f"🧠 Analyzing {filename}…"):
+                    null_counts = df.isnull().sum()
+                    null_summary = (
+                        null_counts[null_counts > 0].to_string() if null_counts.any() else "None"
+                    )
                     schema_str = (
+                        f"Rows: {len(df):,}\n\n"
                         "Columns and Data Types:\n" + str(df.dtypes)
-                        + "\n\nSample Data:\n" + df.head(10).to_string()
+                        + "\n\nMissing values per column (exact counts for the whole file):\n" + null_summary
+                        + "\n\nDuplicate rows: " + str(int(df.duplicated().sum()))
+                        + "\n\nSample Data (first 10 rows):\n" + df.head(10).to_string()
                     )
                     system_prompt = (
-                        "You are a Data Cleaning Expert. Analyze the dataframe schema and sample data. "
-                        "Identify anomalies like missing values (NaN, null strings), incorrect data types, "
-                        "currency formatting strings (e.g. '$123' instead of numeric), or date strings that "
-                        "need conversion. also check if null values are there in form of '.' or '?' . "
-                        "Give me a concise summary of the problems found and ask the user how they want to "
-                        "handle them (e.g. drop nulls or fill with mean? Strip '$'?). Be conversational and brief."
+                        "You are a Data Cleaning Expert inside a data app. Analyze the dataframe schema, the exact "
+                        "missing-value and duplicate counts, and the sample data. Identify problems such as missing "
+                        "values (including placeholders like '.', '?', 'N/A'), incorrect data types, currency or "
+                        "percentage strings that should be numeric (e.g. '$1,200'), and date strings that need "
+                        "conversion. For dates, state the format you see in the samples, e.g. month/day/year "
+                        "(%m/%d/%Y) or day/month/year (%d/%m/%Y).\n\n"
+                        "IMPORTANT: The user does NOT write code. The app automatically generates and runs the "
+                        "cleaning code from the user's plain-English instruction. Never write code, never offer "
+                        "code snippets, and never say you will provide code.\n\n"
+                        "Reply in this format, plain text, brief:\n"
+                        "Issues found:\n"
+                        "- one short line per issue, naming the column\n\n"
+                        "Suggested instruction (copy and paste this into the box below):\n"
+                        "\"one or two plain-English sentences that fix every issue above, naming columns and, "
+                        "for dates, the exact format\"\n\n"
+                        "Finish with one short line saying the user can edit the suggestion or write their own."
                     )
                     try:
                         response = client.chat.completions.create(
@@ -118,18 +164,37 @@ def render_clean_page(client, model_name: str) -> None:
                     except Exception as e:
                         st.session_state.cleaning_questions[filename] = f"Could not analyze data: {e}"
 
-            st.markdown(f"""
-            <div class="card card-cyan" style="margin-top:0.8rem;">
-              <div style="font-size:0.82rem;color:var(--cyan-lt);font-weight:600;margin-bottom:6px;">🤖 AI Analysis</div>
-              <div style="font-size:0.88rem;">{st.session_state.cleaning_questions.get(filename, '')}</div>
-            </div>
-            """, unsafe_allow_html=True)
+            # Escape the AI's text (so things like "<NA>" show up) and keep its line
+            # breaks; built on one line so Markdown can't break the HTML block.
+            analysis_html = html.escape(
+                st.session_state.cleaning_questions.get(filename, "")
+            ).replace("\n", "<br>")
+            st.markdown(
+                '<div class="card card-cyan" style="margin-top:0.8rem;">'
+                '<div style="font-size:0.82rem;color:var(--cyan-lt);font-weight:600;margin-bottom:6px;">🤖 AI Analysis</div>'
+                f'<div style="font-size:0.88rem;line-height:1.6;">{analysis_html}</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
 
             user_instruction = st.text_area(
                 "Your cleaning instructions",
                 key=f"clean_input_{filename}",
                 placeholder="e.g. Drop rows with nulls, strip $ from revenue column, convert date to datetime…",
             )
+
+            # 🎙️ Speak instead of typing: the transcription is added to the box above
+            st.audio_input(
+                "🎙️ Or speak your instructions",
+                key=f"clean_audio_{filename}",
+                on_change=_add_spoken_instructions,
+                args=(client, filename),
+                width=420,
+            )
+            voice_msg = st.session_state.pop(f"clean_voice_msg_{filename}", None)
+            if voice_msg:
+                level, text = voice_msg
+                getattr(st, level)(text)
 
             if st.button("⚡ Apply & Load Table", key=f"clean_btn_{filename}"):
                 if user_instruction:

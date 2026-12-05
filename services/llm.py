@@ -8,6 +8,28 @@ import re
 import json
 
 
+# ── Voice input ───────────────────────────────────────────────────────────────
+
+TRANSCRIPTION_MODEL = "whisper-large-v3-turbo"
+
+
+def transcribe_audio(client, audio_file) -> str:
+    """Turn a recorded question (WAV from st.chat_input) into text with Groq Whisper.
+
+    Returns the transcribed text, stripped; an empty string if nothing was heard.
+    """
+    audio_bytes = audio_file.getvalue()
+    if not audio_bytes:
+        return ""
+    result = client.audio.transcriptions.create(
+        model=TRANSCRIPTION_MODEL,
+        file=(audio_file.name or "question.wav", audio_bytes),
+        language="en",
+        temperature=0.0,
+    )
+    return (getattr(result, "text", "") or "").strip()
+
+
 # ── Chat / Query page ─────────────────────────────────────────────────────────
 
 def generate_sql(client, model_name: str, user_prompt: str, schemas_dict: dict,

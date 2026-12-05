@@ -25,7 +25,7 @@ ________________________________________________________________________________
 
 - **Natural language chat** — Ask any question about your data; the LLM writes the SQL, runs it, and returns a plain-English summary with an optional chart
 
-- **Voice input** — Ask questions by speaking; the mic recorder transcribes speech to text
+- **Voice input** — Tap the mic inside the chat box and ask out loud; Groq Whisper transcribes your question
 
 - **Confidence scoring** — Each generated SQL query shows a 0–100 confidence score and a brief explanation
 
@@ -206,7 +206,7 @@ ________________________________________________________________________________
 | SQL engine         | DuckDB (in-memory)
 | Data manipulation  | Pandas, NumPy 
 | Charting           | Plotly Express, Streamlit native charts 
-| Voice input        | streamlit-mic-recorder (browser STT) 
+| Voice input        | Streamlit chat mic + Groq Whisper (whisper-large-v3-turbo) 
 | Excel reading      | openpyxl (via Pandas) 
 | Environment config | python-dotenv 
 
@@ -235,7 +235,7 @@ DuckDB (in-memory) ── tables registered from cleaned DataFrames
         │        └─ Charts rendered
         │
         └──► ③ Ask AI page
-                 └─ Input: typed text OR voice (speech-to-text)
+                 └─ Input: typed text OR voice (Groq Whisper speech-to-text)
                  └─ Groq LLM: natural language → DuckDB SQL (retry ×3)
                  └─ DuckDB executes query → DataFrame result
                  └─ Groq LLM: NL summary + optional chart SQL

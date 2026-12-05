@@ -56,6 +56,25 @@ def _per_distinct_string(strings: np.ndarray, fn) -> np.ndarray:
     return result.to_numpy()[codes]
 
 
+_NUMERIC_DATE = r'^\s*(\d{1,2})[/.\-](\d{1,2})[/.\-]\d{2,4}\b'
+
+
+def _guess_dayfirst(strings: np.ndarray) -> bool:
+    """Decide whether dates such as 6/12/2016 are day-first or month-first.
+
+    A first number above 12 (31/12/2020) proves day-first; a second number above
+    12 (12/31/2020) proves month-first. If the data is ambiguous or
+    contradictory, fall back to day-first (the cleaner's original behaviour).
+    """
+    distinct = pd.Series(pd.unique(strings), dtype=object)
+    parts = distinct.str.extract(_NUMERIC_DATE)  # NaN where a value doesn't match
+    first = pd.to_numeric(parts[0], errors='coerce')
+    second = pd.to_numeric(parts[1], errors='coerce')
+    if (second > 12).any() and not (first > 12).any():
+        return False
+    return True
+
+
 def _to_datetime_per_distinct(col: pd.Series, all_strings: bool, **kwargs) -> pd.Series:
     """pd.to_datetime(col, **kwargs), parsing each distinct value only once.
 
@@ -134,9 +153,11 @@ def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
             if looks_like_date.mean() > 0.5:
                 all_strings = int(is_str.sum()) == n_valid
 
-                # Try general parsing first
+                # Try general parsing first. Day-first vs month-first is read
+                # from the data, so US dates like 6/16/2016 parse correctly.
+                dayfirst = _guess_dayfirst(values[is_str])
                 date_series = _to_datetime_per_distinct(
-                    col, all_strings, errors='coerce', dayfirst=True
+                    col, all_strings, errors='coerce', dayfirst=dayfirst
                 )
 
                 # Try specific format like '01/24' (m/y)
