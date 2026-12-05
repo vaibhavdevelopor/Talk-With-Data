@@ -611,10 +611,10 @@ html, body, [class*="css"] {
 }
 
 /* ── Chat input ── */
+/* No border/height changes on the textarea itself: an extra border here
+   breaks the mic recorder inside the chat box ("Recording failed"). */
 .stChatInput textarea, [data-testid="stChatInputTextArea"] {
     background: var(--surface2) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 14px !important;
     color: var(--text) !important;
 }
 [data-testid="stChatInputContainer"] {

@@ -27,7 +27,12 @@ def transcribe_audio(client, audio_file) -> str:
         language="en",
         temperature=0.0,
     )
-    return (getattr(result, "text", "") or "").strip()
+    text = (getattr(result, "text", "") or "").strip()
+    # Silence or background noise often comes back as just "." or "...":
+    # treat anything without a letter or digit as "nothing heard".
+    if not any(ch.isalnum() for ch in text):
+        return ""
+    return text
 
 
 # ── Chat / Query page ─────────────────────────────────────────────────────────
