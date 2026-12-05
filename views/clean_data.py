@@ -124,7 +124,7 @@ Data Schema & Sample:
 {schema_for_cleaning}
 
 Rules:
-1. You MUST use only Pandas and standard Python libraries (re, numpy). `import pandas as pd`, `import numpy as pd`, `import re` inside the function.
+1. You MUST use only Pandas and standard Python libraries (re, numpy). `import pandas as pd`, `import numpy as np`, `import re` inside the function.
 2. Return the function strictly inside ```python ... ``` block. No other text.
 3. Be robust and handle missing columns gracefully if requested.
 """

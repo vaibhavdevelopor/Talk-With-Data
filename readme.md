@@ -1,4 +1,4 @@
-# Talk With Data
+# Ask With Data AI
 
  Natural language analytics — upload a file, clean it with AI, explore insights, and chat with your data.
 ____________________________________________________________________________________________________
@@ -295,52 +295,4 @@ ________________________________________________________________________________
 
 ## License
 
-Apache License
-Version 2.0, January 2004
-http://www.apache.org/licenses/
-
-TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-1. Definitions.
-
-"License" shall mean the terms and conditions for use, reproduction,
-and distribution as defined by Sections 1 through 9 of this document.
-
-"Licensor" shall mean the copyright owner.
-
-"Legal Entity" shall mean the union of the acting entity.
-
-"You" shall mean an individual or Legal Entity exercising permissions.
-
-2. Grant of Copyright License.
-
-Each contributor grants you a worldwide, royalty-free, non-exclusive license to use, reproduce, and distribute the Work.
-
-3. Grant of Patent License.
-
-Each contributor grants a patent license for their contributions.
-
-4. Redistribution.
-
-You may distribute copies with:
-- A copy of this license
-- Notice of changes made
-- Proper attribution
-
-5. Submission of Contributions.
-
-Unless stated otherwise, contributions are under this license.
-
-6. Trademarks.
-
-This license does not grant trademark rights.
-
-7. Disclaimer of Warranty.
-
-The software is provided "AS IS", without warranties.
-
-8. Limitation of Liability.
-
-Contributors are not liable for damages.
-
-END OF TERMS AND CONDITIONS
+This project is licensed under the [Apache License 2.0](LICENSE). See the `LICENSE` file for the full terms.

@@ -67,7 +67,7 @@ def render_sidebar() -> tuple:
 
         uploaded_files = st.file_uploader(
             "Drop CSV or Excel files here",
-            type=["csv", "xlsx"],
+            type=["csv", "xlsx", "xls"],
             accept_multiple_files=True,
             label_visibility="collapsed",
         )

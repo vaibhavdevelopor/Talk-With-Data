@@ -10,7 +10,7 @@ def render_empty_state() -> None:
 <div class="empty-state">
   <div class="icon">📂</div>
   <h3>No data loaded yet</h3>
-  <p>Upload one or more CSV or Excel (.xlsx) files from the sidebar to get started.
+  <p>Upload one or more CSV or Excel (.xlsx / .xls) files from the sidebar to get started.
      Ask With Data will auto-clean, analyze, and let you chat with your data.</p>
 </div>
 """, unsafe_allow_html=True)

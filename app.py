@@ -5,7 +5,7 @@ This file is intentionally slim.  It wires together all modules:
     config/         ← page config, Groq client, model list
     styles/         ← global CSS
     components/     ← header, sidebar, navigation, empty_state
-    pages/          ← clean_data, insights, chat
+    views/          ← clean_data, insights, chat
     services/       ← llm, database
     utils/          ← charts, session
 """
@@ -46,7 +46,7 @@ if uploaded_files:
         already_pending = uploaded_file.name in st.session_state.pending_files
         if not already_loaded and not already_pending:
             try:
-                if uploaded_file.name.lower().endswith(".xlsx"):
+                if uploaded_file.name.lower().endswith((".xlsx", ".xls")):
                     df = pd.read_excel(uploaded_file)
                 else:
                     df = pd.read_csv(uploaded_file)
