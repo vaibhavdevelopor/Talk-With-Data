@@ -9,10 +9,30 @@ Handles the LLM-driven data cleaning workflow:
 """
 
 import re
+import pandas as pd
 import streamlit as st
 from cleaner import clean_dataframe
 from services.database import get_schema
 from services.llm import generate_sql  # noqa: not used here, kept for parity
+
+
+def _describe_column_types(df) -> str:
+    """Return a readable column-type summary, e.g. '15 text · 3 decimal · 2 integer'."""
+    counts = {}
+    for dtype in df.dtypes:
+        if pd.api.types.is_bool_dtype(dtype):
+            label = "yes/no"
+        elif pd.api.types.is_integer_dtype(dtype):
+            label = "integer"
+        elif pd.api.types.is_float_dtype(dtype):
+            label = "decimal"
+        elif pd.api.types.is_datetime64_any_dtype(dtype):
+            label = "date"
+        else:
+            label = "text"
+        counts[label] = counts.get(label, 0) + 1
+    ordered = sorted(counts.items(), key=lambda kv: -kv[1])
+    return " · ".join(f"{n} {label}" for label, n in ordered)
 
 
 def render_clean_page(client, model_name: str) -> None:
@@ -52,19 +72,23 @@ def render_clean_page(client, model_name: str) -> None:
         """, unsafe_allow_html=True)
 
         with st.expander(f"Preview & Clean — {filename}", expanded=True):
-            # Quick preview
-            col_prev, col_stats = st.columns([3, 1])
-            with col_prev:
-                st.dataframe(df.head(5), width="stretch")
-            with col_stats:
-                null_count = df.isnull().sum().sum()
-                st.markdown(f"""
-                <div class="stat-chip emerald" style="margin-bottom:6px;">✓ {len(df.columns)} columns</div>
-                <div class="stat-chip {'rose' if null_count else 'emerald'}" style="margin-bottom:6px;">
-                  {'⚠' if null_count else '✓'} {null_count} nulls
-                </div>
-                <div class="stat-chip cyan">{df.dtypes.value_counts().to_dict()}</div>
-                """, unsafe_allow_html=True)
+            # Quick stats (one row of chips above a full-width preview)
+            null_count = int(df.isnull().sum().sum())
+            null_chip = (
+                f'<div class="stat-chip rose">⚠ {null_count:,} nulls</div>' if null_count
+                else '<div class="stat-chip emerald">✓ No nulls</div>'
+            )
+            st.markdown(
+                '<div class="stat-row">'
+                f'<div class="stat-chip emerald">✓ {len(df.columns)} columns</div>'
+                f'{null_chip}'
+                f'<div class="stat-chip cyan">{_describe_column_types(df)}</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+
+            # Quick preview (full width so more columns are visible)
+            st.dataframe(df.head(5), width="stretch")
 
             # AI cleaning analysis
             if filename not in st.session_state.cleaning_questions:

@@ -524,6 +524,7 @@ html, body, [class*="css"] {
 .stat-chip.cyan   { background: rgba(6,182,212,0.15);  color: var(--cyan-lt);   border: 1px solid rgba(6,182,212,0.3); }
 .stat-chip.emerald{ background: rgba(16,185,129,0.15); color: #34D399;           border: 1px solid rgba(16,185,129,0.3); }
 .stat-chip.amber  { background: rgba(245,158,11,0.15); color: #FCD34D;           border: 1px solid rgba(245,158,11,0.3); }
+.stat-chip.rose   { background: rgba(244,63,94,0.15);  color: #FB7185;           border: 1px solid rgba(244,63,94,0.3); }
 
 /* ── Section headings ── */
 .section-title {
