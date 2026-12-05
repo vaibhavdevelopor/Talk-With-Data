@@ -45,7 +45,7 @@ https://github.com/vaibhavdevelopor/Talk-With-Data
 
 
 ### public url
-https://askdata-6flrrbbzjcvrv3glr3lt3q.streamlit.app/
+https://talk-with-data.streamlit.app/
 
 ### Step 1 — Clone the repository
 
